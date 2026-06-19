@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CORdoKU 3D — Cubo Cromático</title>
+<style>
+:root{
+  --bg0:#0f1326; --bg1:#1a1f3d; --bg2:#252a52;
+  --ink:#eef1ff; --ink-dim:#9aa2cc;
+  --card:rgba(255,255,255,.06); --card-br:rgba(255,255,255,.12);
+  --accent:#7c5cff; --accent2:#39d4c8; --gold:#f2c23e;
+  --good:#28c46b; --bad:#e8485f;
+  --cell:#161a33; --cell-sel:#2c3470;
+  --shadow:0 10px 40px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 700px at 80% -10%, #2a2060 0%, transparent 55%),
+    radial-gradient(1000px 700px at -10% 110%, #103a4d 0%, transparent 55%),
+    linear-gradient(160deg,var(--bg0),var(--bg1) 60%,var(--bg2));
+  background-attachment:fixed;min-height:100%;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+.wrap{width:100%;max-width:560px;padding:18px 16px 40px;margin:0 auto}
+h1,h2,h3{margin:0;font-weight:800}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+.hidden{display:none!important}
+.fade{animation:fade .35s ease}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:13px;position:relative;overflow:hidden;
+  background:conic-gradient(from 0deg,#e8485f,#f2c23e,#28c46b,#39d4c8,#3d7be8,#a566e0,#e8485f);box-shadow:0 6px 22px rgba(124,92,255,.5)}
+.logo::after{content:"";position:absolute;inset:7px;border-radius:8px;background:var(--bg0)}
+.brand .t{font-size:20px;line-height:1}.brand .s{font-size:11px;color:var(--ink-dim);letter-spacing:1px;text-transform:uppercase}
+.crystals{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--card-br);padding:7px 12px;border-radius:30px;font-weight:700;font-size:14px}
+.crystals b{color:var(--gold)}
+
+.panel{background:var(--card);border:1px solid var(--card-br);border-radius:20px;padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(6px)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:15px;font-weight:700;font-size:16px;background:linear-gradient(135deg,var(--accent),#5b8cff);box-shadow:0 8px 24px rgba(91,140,255,.35);transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:var(--card);border:1px solid var(--card-br);box-shadow:none}
+.btn.ghost{background:transparent;border:1px solid var(--card-br);box-shadow:none;font-size:14px;padding:11px}
+.row{display:flex;gap:10px}
+.muted{color:var(--ink-dim);font-size:13px;line-height:1.5}
+.hero{text-align:center;padding:8px 6px 16px}
+.hero .big{font-size:30px;background:linear-gradient(90deg,#e8485f,#f2c23e,#28c46b,#39d4c8,#a566e0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--ink-dim);font-size:14px;margin:10px 0 0;line-height:1.6}
+.title-sm{font-size:13px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:1px;margin:18px 0 10px;font-weight:700}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:80px;padding:12px 8px;border-radius:13px;background:var(--card);border:1px solid var(--card-br);font-weight:700;font-size:13px}
+.seg button.on{background:linear-gradient(135deg,var(--accent),#5b8cff);border-color:transparent}
+.backbtn{background:var(--card);border:1px solid var(--card-br);border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.gamehead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.stat{background:var(--card);border:1px solid var(--card-br);border-radius:12px;padding:8px 12px;text-align:center;min-width:60px}
+.stat .k{font-size:10px;color:var(--ink-dim);text-transform:uppercase}.stat .v{font-size:17px;font-weight:800}.stat .v.warn{color:var(--bad)}
+
+/* ====== CENA 3D ====== */
+.scene{width:100%;height:300px;perspective:1100px;touch-action:none;cursor:grab;margin-bottom:6px;position:relative}
+.scene:active{cursor:grabbing}
+.cube{position:absolute;left:50%;top:50%;transform-style:preserve-3d;transition:transform .05s linear}
+.cubie{position:absolute;left:0;top:0;transform-style:preserve-3d}
+.face{position:absolute;left:0;top:0;border:1px solid rgba(0,0,0,.35)}
+.cubie.empty .face{background:rgba(120,130,190,.07);border:1px solid rgba(150,160,220,.18)}
+.cubie.filled .face{background:var(--col);box-shadow:inset 0 0 14px rgba(0,0,0,.28)}
+.cubie.filled .face.ft{filter:brightness(1.18)}
+.cubie.filled .face.fb{filter:brightness(.62)}
+.cubie.filled .face.fr{filter:brightness(.86)}
+.cubie.filled .face.fl{filter:brightness(1.05)}
+.cubie.dim{opacity:.12}
+.cubie.sel .face{border:2px solid #fff;box-shadow:inset 0 0 0 2px var(--accent2),inset 0 0 16px rgba(0,0,0,.3)}
+.cubie.err .face{border:2px solid var(--bad);box-shadow:inset 0 0 16px var(--bad)}
+.cubie .glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;color:rgba(255,255,255,.92)}
+
+.viewctl{display:flex;gap:8px;align-items:center;margin:4px 0 10px;flex-wrap:wrap;justify-content:center}
+.chip-btn{background:var(--card);border:1px solid var(--card-br);border-radius:20px;padding:7px 13px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px}
+.chip-btn.on{border-color:var(--accent2);color:var(--accent2)}
+.slider{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-dim)}
+input[type=range]{accent-color:var(--accent2)}
+
+/* ====== EDITOR DE CAMADA ====== */
+.editbox{background:var(--card);border:1px solid var(--card-br);border-radius:16px;padding:12px;margin-bottom:12px}
+.editbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.layernav{display:flex;align-items:center;gap:8px}
+.layernav button{width:34px;height:34px;border-radius:10px;background:var(--card);border:1px solid var(--card-br);font-size:18px;font-weight:800}
+.layernav .lbl{font-size:13px;font-weight:700;min-width:96px;text-align:center}
+.axisseg{display:flex;gap:5px}
+.axisseg button{padding:6px 11px;border-radius:9px;background:var(--card);border:1px solid var(--card-br);font-weight:800;font-size:13px}
+.axisseg button.on{background:var(--accent);border-color:transparent}
+.slicewrap{display:flex;justify-content:center}
+.slice{display:grid;gap:4px;background:rgba(255,255,255,.18);padding:4px;border-radius:12px}
+.scell{position:relative;display:flex;align-items:center;justify-content:center;background:var(--cell);border-radius:7px}
+.scell.fixed{background:#1e2444}
+.scell.sel{box-shadow:inset 0 0 0 3px var(--accent)}
+.scell.err .dot{box-shadow:0 0 0 3px var(--bad),0 0 12px var(--bad)}
+.scell.hint{animation:hp 1s ease infinite}@keyframes hp{0%,100%{background:var(--cell-sel)}50%{background:#3b3418}}
+.dot{width:72%;height:72%;border-radius:26%;box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 2px 5px rgba(255,255,255,.25),inset 0 -3px 7px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-weight:900;color:rgba(255,255,255,.92)}
+
+.palette{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.swatch{position:relative;width:46px;height:46px;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 2px 6px rgba(255,255,255,.3),inset 0 -3px 8px rgba(0,0,0,.25);border:2px solid transparent;display:flex;align-items:center;justify-content:center}
+.swatch:active{transform:scale(.9)}.swatch.on{border-color:#fff;transform:translateY(-4px) scale(1.05)}
+.swatch.done{opacity:.28;pointer-events:none}
+.swatch .cnt{position:absolute;bottom:-7px;right:-5px;background:var(--bg0);color:var(--ink);font-size:10px;font-weight:800;border-radius:10px;padding:1px 5px;border:1px solid var(--card-br)}
+.swatch .g{font-size:19px;color:rgba(255,255,255,.9)}
+.tools{display:flex;gap:8px}
+.tool{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 4px;border-radius:14px;background:var(--card);border:1px solid var(--card-br);font-size:11px;font-weight:600;color:var(--ink-dim)}
+.tool:active{transform:scale(.94)}.tool .ic{font-size:18px}.tool:disabled{opacity:.35}
+.rulebar{background:rgba(57,212,200,.1);border:1px solid rgba(57,212,200,.3);border-radius:13px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.5}
+.rulebar b{color:var(--accent2)}
+.overlay{position:fixed;inset:0;background:rgba(8,10,22,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal{max-width:380px;width:100%;text-align:center;animation:fade .3s ease}
+.modal .emoji{font-size:52px}.modal h2{font-size:23px;margin:8px 0 4px}
+.reward{font-size:18px;font-weight:800;color:var(--gold);margin:10px 0 14px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--card-br);padding:11px 18px;border-radius:30px;font-size:13px;font-weight:600;box-shadow:var(--shadow);z-index:60;animation:fade .25s ease;max-width:90%;text-align:center}
+.footnote{text-align:center;color:var(--ink-dim);font-size:11px;margin-top:18px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><div class="logo"></div><div><div class="t">CORdoKU <span style="color:var(--accent2)">3D</span></div><div class="s">Cubo Cromático</div></div></div>
+    <div class="crystals">💎 <b id="crystalCount">0</b></div>
+  </div>
+
+  <!-- HOME -->
+  <section id="screen-home">
+    <div class="panel hero">
+      <h1 class="big">Restaure o Cubo</h1>
+      <p>O mesmo CORdoKU, agora em três dimensões.<br>Em um cubo N×N×N, <b>nenhuma cor pode se repetir</b> nas linhas dos eixos ↔ X, ↕ Y e ⤢ Z.<br>Gire o cubo, resolva camada por camada.</p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="title-sm" style="margin-top:0">Tamanho do cubo</div>
+      <div class="seg" id="sizeSeg"></div>
+      <div class="title-sm">Dificuldade</div>
+      <div class="seg" id="diffSeg"></div>
+    </div>
+    <button class="btn" style="margin-top:14px" onclick="startGame()">▶ Começar</button>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" onclick="openHowTo()">❓ Como jogar</button>
+      <button class="btn ghost" id="symBtn" onclick="toggleSymbols()">🔣 Símbolos: OFF</button>
+    </div>
+    <div class="footnote">Arraste para girar o cubo • Progresso salvo neste dispositivo</div>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="hidden">
+    <div class="gamehead">
+      <button class="backbtn" onclick="confirmQuit()">‹ Sair</button>
+      <div class="stat"><div class="k">Tempo</div><div class="v" id="statTime">0:00</div></div>
+      <div class="stat"><div class="k">Erros</div><div class="v" id="statErr">0</div></div>
+      <div class="stat"><div class="k">Faltam</div><div class="v" id="statLeft">0</div></div>
+    </div>
+    <div class="rulebar">🎯 Sem cor repetida nas linhas <b>X</b>, <b>Y</b> e <b>Z</b>. Arraste o cubo para girar; edite a camada no painel abaixo.</div>
+
+    <div class="scene" id="scene"><div class="cube" id="cube"></div></div>
+    <div class="viewctl">
+      <button class="chip-btn" id="autoBtn" onclick="toggleAuto()">🔄 Girar auto</button>
+      <button class="chip-btn" id="focusBtn" onclick="toggleFocus()">🎯 Focar camada</button>
+      <div class="slider">💥<input type="range" id="explode" min="0" max="100" value="14" oninput="setExplode(this.value)"></div>
+    </div>
+
+    <div class="editbox">
+      <div class="editbar">
+        <div class="axisseg" id="axisSeg"></div>
+        <div class="layernav">
+          <button onclick="moveLayer(-1)">‹</button>
+          <span class="lbl" id="layerLbl">Camada</span>
+          <button onclick="moveLayer(1)">›</button>
+        </div>
+      </div>
+      <div class="slicewrap"><div class="slice" id="slice"></div></div>
+    </div>
+
+    <div class="palette" id="palette"></div>
+    <div class="tools">
+      <button class="tool" id="toolErase" onclick="eraseCell()"><span class="ic">🧹</span>Apagar</button>
+      <button class="tool" id="toolUndo" onclick="undo()"><span class="ic">↩️</span>Desfazer</button>
+      <button class="tool" id="toolHint" onclick="hint()"><span class="ic">💡</span>Dica</button>
+      <button class="tool" id="toolCheck" onclick="checkCube()"><span class="ic">✅</span>Verificar</button>
+    </div>
+  </section>
+</div>
+<div id="overlay" class="overlay hidden"><div class="panel modal" id="modalBox"></div></div>
+
+<script>
+/* ================= CORdoKU 3D — engine + jogo (single-file) ================= */
+const PALETTE=[
+ {name:'Rubi',css:'#e8485f',glyph:'●'},{name:'Safira',css:'#3d7be8',glyph:'■'},
+ {name:'Esmeralda',css:'#28c46b',glyph:'▲'},{name:'Âmbar',css:'#f2c23e',glyph:'◆'},
+ {name:'Coral',css:'#f0883c',glyph:'✚'},{name:'Turquesa',css:'#2fc6c6',glyph:'⬣'}
+];
+const SIZES={3:'3×3×3 (27)',4:'4×4×4 (64)'};
+const CLUES={3:{Fácil:13,Médio:10,Difícil:8}, 4:{Fácil:36,Médio:30,Difícil:26}};
+const DIFFS=['Fácil','Médio','Difícil'];
+
+/* ---------- ENGINE (cubo Latino) ---------- */
+const idx=(x,y,z,N)=>x+y*N+z*N*N;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function genLatinCube(N){
+  const a=shuffle([...Array(N).keys()]),b=shuffle([...Array(N).keys()]),c=shuffle([...Array(N).keys()]),P=shuffle([...Array(N).keys()]);
+  const cube=new Array(N*N*N);
+  for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++)cube[idx(x,y,z,N)]=P[(a[x]+b[y]+c[z])%N];
+  return cube;
+}
+function valid3D(cube,x,y,z,v,N){
+  for(let i=0;i<N;i++){
+    if(i!==x && cube[idx(i,y,z,N)]===v)return false; // eixo X
+    if(i!==y && cube[idx(x,i,z,N)]===v)return false; // eixo Y
+    if(i!==z && cube[idx(x,y,i,N)]===v)return false; // eixo Z
+  }
+  return true;
+}
+function countSol(cube,N,limit){
+  let count=0;
+  function solve(){
+    let p=-1;for(let i=0;i<cube.length;i++)if(cube[i]===-1){p=i;break;}
+    if(p<0){count++;return;}
+    const z=(p/(N*N))|0,y=((p%(N*N))/N)|0,x=p%N;
+    for(let v=0;v<N;v++)if(valid3D(cube,x,y,z,v,N)){cube[p]=v;solve();cube[p]=-1;if(count>=limit)return;}
+  }
+  solve();return count;
+}
+function makePuzzle(sol,N,target){
+  const p=sol.slice(),cells=shuffle([...Array(N*N*N).keys()]);let clues=N*N*N;
+  for(const i of cells){
+    if(clues<=target)break;
+    const s=p[i];p[i]=-1;
+    if(countSol(p.slice(),N,2)!==1)p[i]=s;else clues--;
+  }
+  return p;
+}
+
+/* ---------- ESTADO / PERSISTÊNCIA ---------- */
+let G={};
+let DB=Object.assign({crystals:0,symbols:false},(()=>{try{return JSON.parse(localStorage.getItem('cordoku3d')||'{}')}catch(e){return{}}})());
+function persist(){localStorage.setItem('cordoku3d',JSON.stringify(DB));document.getElementById('crystalCount').textContent=DB.crystals;}
+let sel={size:3,diff:'Fácil'};
+
+/* ---------- NAVEGAÇÃO ---------- */
+function go(s){document.getElementById('screen-home').classList.toggle('hidden',s!=='home');document.getElementById('screen-game').classList.toggle('hidden',s!=='game');if(s!=='game')stopTimer();window.scrollTo(0,0);}
+function toggleSymbols(){DB.symbols=!DB.symbols;persist();document.getElementById('symBtn').textContent='🔣 Símbolos: '+(DB.symbols?'ON':'OFF');if(G.N){updateCube();renderSlice();renderPalette();}}
+
+/* ---------- TELA INICIAL ---------- */
+function renderHome(){
+  const ss=document.getElementById('sizeSeg');ss.innerHTML='';
+  Object.entries(SIZES).forEach(([n,lbl])=>{const b=document.createElement('button');b.textContent=lbl;b.className=(sel.size==n?'on':'');b.onclick=()=>{sel.size=+n;renderHome();};ss.appendChild(b);});
+  const ds=document.getElementById('diffSeg');ds.innerHTML='';
+  DIFFS.forEach(d=>{const b=document.createElement('button');b.textContent=d;b.className=(sel.diff===d?'on':'');b.onclick=()=>{sel.diff=d;renderHome();};ds.appendChild(b);});
+}
+
+/* ---------- INICIAR ---------- */
+function startGame(){
+  toast('Gerando cubo…');
+  setTimeout(()=>{
+    const N=sel.size, target=CLUES[N][sel.diff];
+    const sol=genLatinCube(N);
+    const puz=makePuzzle(sol,N,target);
+    G={N,sol,puz:puz.slice(),fixed:puz.map(v=>v>=0),
+       axis:'Z',layer:0,selCol:null,selCell:null,
+       errors:0,hints:0,undos:0,history:[],start:Date.now(),solved:false,
+       focus:false,explode:0.14};
+    document.getElementById('explode').value=14;
+    document.getElementById('autoBtn').classList.remove('on'); auto=false;
+    document.getElementById('focusBtn').classList.remove('on');
+    buildCube();renderAxis();renderSlice();renderPalette();updateTools();updateCube();
+    go('game');startTimer();
+  },50);
+}
+
+/* ================= CUBO 3D ================= */
+let rotX=-26, rotY=-34, auto=false, cubies=[];
+function cubieSize(){return G.N===3?56:42;}
+function buildCube(){
+  const cube=document.getElementById('cube');cube.innerHTML='';cubies=[];
+  const N=G.N, cs=cubieSize();
+  for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const cb=document.createElement('div');cb.className='cubie';
+    cb.style.width=cs+'px';cb.style.height=cs+'px';cb.style.marginLeft=(-cs/2)+'px';cb.style.marginTop=(-cs/2)+'px';
+    const faces=[['fz',`translateZ(${cs/2}px)`],['fzb',`rotateY(180deg) translateZ(${cs/2}px)`],
+      ['fr',`rotateY(90deg) translateZ(${cs/2}px)`],['fl',`rotateY(-90deg) translateZ(${cs/2}px)`],
+      ['ft',`rotateX(90deg) translateZ(${cs/2}px)`],['fb',`rotateX(-90deg) translateZ(${cs/2}px)`]];
+    faces.forEach(([cls,tf])=>{const f=document.createElement('div');f.className='face '+cls;f.style.width=cs+'px';f.style.height=cs+'px';f.style.transform=tf;cb.appendChild(f);});
+    const g=document.createElement('div');g.className='glyph';g.style.fontSize=Math.floor(cs*0.42)+'px';g.style.transform=`translateZ(${cs/2+1}px)`;cb.appendChild(g);
+    cb.dataset.x=x;cb.dataset.y=y;cb.dataset.z=z;
+    cb.addEventListener('click',e=>{if(!dragged){selectFromCube(x,y,z);}});
+    cube.appendChild(cb);cubies.push(cb);
+  }
+  positionCubies();applyRot();
+}
+function positionCubies(){
+  const N=G.N, cs=cubieSize(), step=cs+(G.N===3?6:4)+G.explode*cs*1.35;
+  cubies.forEach(cb=>{
+    const x=+cb.dataset.x,y=+cb.dataset.y,z=+cb.dataset.z;
+    const px=(x-(N-1)/2)*step, py=(y-(N-1)/2)*step, pz=(z-(N-1)/2)*step;
+    cb.style.transform=`translate3d(${px}px,${py}px,${pz}px)`;
+  });
+}
+function applyRot(){document.getElementById('cube').style.transform=`rotateX(${rotX}deg) rotateY(${rotY}deg)`;}
+function updateCube(){
+  const N=G.N;
+  cubies.forEach(cb=>{
+    const x=+cb.dataset.x,y=+cb.dataset.y,z=+cb.dataset.z, v=G.puz[idx(x,y,z,N)];
+    cb.classList.toggle('filled',v>=0);cb.classList.toggle('empty',v<0);
+    cb.classList.remove('sel','err','dim');
+    if(v>=0){cb.style.setProperty('--col',PALETTE[v].css);}
+    const gl=cb.querySelector('.glyph');gl.textContent=(v>=0&&DB.symbols)?PALETTE[v].glyph:'';
+    // erro: conflito em algum eixo
+    if(v>=0 && !G.fixed[idx(x,y,z,N)] && conflict(x,y,z,v)) cb.classList.add('err');
+    // foco na camada ativa
+    if(G.focus && !onActiveLayer(x,y,z)) cb.classList.add('dim');
+    // célula selecionada
+    if(G.selCell && G.selCell.x===x&&G.selCell.y===y&&G.selCell.z===z) cb.classList.add('sel');
+  });
+}
+function onActiveLayer(x,y,z){return (G.axis==='X'&&x===G.layer)||(G.axis==='Y'&&y===G.layer)||(G.axis==='Z'&&z===G.layer);}
+
+/* arraste p/ girar (com limiar p/ diferenciar clique) */
+let drag=false,dragged=false,lastX=0,lastY=0;
+const scene=document.getElementById('scene');
+scene.addEventListener('pointerdown',e=>{drag=true;dragged=false;lastX=e.clientX;lastY=e.clientY;scene.setPointerCapture(e.pointerId);});
+scene.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>4)dragged=true;rotY+=dx*0.5;rotX-=dy*0.5;rotX=Math.max(-89,Math.min(89,rotX));lastX=e.clientX;lastY=e.clientY;applyRot();});
+scene.addEventListener('pointerup',()=>{drag=false;});
+function selectFromCube(x,y,z){
+  // ajusta a camada do editor para a face clicada e seleciona a célula
+  if(G.axis==='X')G.layer=x;else if(G.axis==='Y')G.layer=y;else G.layer=z;
+  G.selCell={x,y,z};
+  renderSlice();updateCube();
+  if(G.selCol!==null) place(x,y,z,G.selCol);
+}
+let autoTimer=null;
+function toggleAuto(){auto=!auto;document.getElementById('autoBtn').classList.toggle('on',auto);}
+function setExplode(v){G.explode=v/100;positionCubies();}
+function toggleFocus(){G.focus=!G.focus;document.getElementById('focusBtn').classList.toggle('on',G.focus);updateCube();}
+
+/* ================= EDITOR DE CAMADA (2D) ================= */
+function renderAxis(){
+  const seg=document.getElementById('axisSeg');seg.innerHTML='';
+  [['X','↔ X'],['Y','↕ Y'],['Z','⤢ Z']].forEach(([ax,lbl])=>{
+    const b=document.createElement('button');b.textContent=lbl;b.className=(G.axis===ax?'on':'');
+    b.onclick=()=>{G.axis=ax;G.layer=0;G.selCell=null;renderAxis();renderSlice();updateCube();};
+    seg.appendChild(b);
+  });
+}
+// mapeia posição (a=coluna,b=linha) do slice -> coordenada do cubo conforme o eixo/camada
+function coordOf(a,b){
+  const L=G.layer;
+  if(G.axis==='Z')return {x:a,y:b,z:L};
+  if(G.axis==='Y')return {x:a,y:L,z:b};
+  return {x:L,y:b,z:a}; // X
+}
+function renderSlice(){
+  const N=G.N;
+  document.getElementById('layerLbl').textContent=`Camada ${G.axis} ${G.layer+1}/${N}`;
+  const sl=document.getElementById('slice');sl.innerHTML='';
+  const cell=Math.min(Math.floor((Math.min(window.innerWidth-80,460)-(N+1)*4)/N),72);
+  sl.style.gridTemplateColumns=`repeat(${N},${cell}px)`;
+  for(let b=0;b<N;b++)for(let a=0;a<N;a++){
+    const {x,y,z}=coordOf(a,b);const v=G.puz[idx(x,y,z,N)];
+    const sc=document.createElement('div');sc.className='scell';sc.style.width=cell+'px';sc.style.height=cell+'px';
+    if(G.fixed[idx(x,y,z,N)])sc.classList.add('fixed');
+    if(G.selCell&&G.selCell.x===x&&G.selCell.y===y&&G.selCell.z===z)sc.classList.add('sel');
+    if(v>=0){
+      if(!G.fixed[idx(x,y,z,N)]&&conflict(x,y,z,v))sc.classList.add('err');
+      const d=document.createElement('div');d.className='dot';d.style.width=Math.floor(cell*0.72)+'px';d.style.height=Math.floor(cell*0.72)+'px';d.style.background=PALETTE[v].css;
+      if(DB.symbols){d.style.fontSize=Math.floor(cell*0.36)+'px';d.textContent=PALETTE[v].glyph;}
+      sc.appendChild(d);
+    }
+    sc.onclick=()=>onCellClick(x,y,z);
+    sl.appendChild(sc);
+  }
+}
+function onCellClick(x,y,z){
+  const N=G.N;
+  if(G.fixed[idx(x,y,z,N)]){G.selCell={x,y,z};renderSlice();updateCube();return;}
+  G.selCell={x,y,z};
+  if(G.selCol!==null)place(x,y,z,G.selCol);else{renderSlice();updateCube();}
+}
+
+/* ================= PALETA / JOGADAS ================= */
+function renderPalette(){
+  const N=G.N,pal=document.getElementById('palette');pal.innerHTML='';
+  for(let v=0;v<N;v++){
+    const sw=document.createElement('button');sw.className='swatch'+(G.selCol===v?' on':'');sw.style.background=PALETTE[v].css;
+    if(DB.symbols)sw.innerHTML=`<span class="g">${PALETTE[v].glyph}</span>`;
+    const used=G.puz.filter(c=>c===v).length;const remain=N*N-used; // cada cor aparece N*N vezes no cubo completo
+    const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=remain;sw.appendChild(cnt);
+    if(remain<=0)sw.classList.add('done');
+    sw.onclick=()=>{G.selCol=(G.selCol===v?null:v);if(G.selCol!==null&&G.selCell&&!G.fixed[idx(G.selCell.x,G.selCell.y,G.selCell.z,N)])place(G.selCell.x,G.selCell.y,G.selCell.z,v);renderPalette();};
+    pal.appendChild(sw);
+  }
+}
+function place(x,y,z,v){
+  const N=G.N,i=idx(x,y,z,N);if(G.fixed[i]||G.solved)return;if(G.puz[i]===v)return;
+  G.history.push({i,prev:G.puz[i]});G.puz[i]=v;
+  if(v!==G.sol[i]){G.errors++;document.getElementById('statErr').textContent=G.errors;document.getElementById('statErr').classList.add('warn');}
+  renderSlice();renderPalette();updateCube();updateTools();updateLeft();
+  if(isComplete())win();
+}
+function eraseCell(){const c=G.selCell;if(!c)return;const N=G.N,i=idx(c.x,c.y,c.z,N);if(G.fixed[i]||G.puz[i]<0)return;G.history.push({i,prev:G.puz[i]});G.puz[i]=-1;renderSlice();renderPalette();updateCube();updateTools();updateLeft();}
+function undo(){const m=G.history.pop();if(!m)return;G.undos++;G.puz[m.i]=m.prev;renderSlice();renderPalette();updateCube();updateTools();updateLeft();}
+function conflict(x,y,z,v){
+  const N=G.N;
+  for(let i=0;i<N;i++){
+    if(i!==x&&G.puz[idx(i,y,z,N)]===v)return true;
+    if(i!==y&&G.puz[idx(x,i,z,N)]===v)return true;
+    if(i!==z&&G.puz[idx(x,y,i,N)]===v)return true;
+  }
+  return false;
+}
+function candidates(x,y,z){const N=G.N,out=[];for(let v=0;v<N;v++)if(valid3D(G.puz,x,y,z,v,N))out.push(v);return out;}
+/* DICA: orienta sem dar a resposta */
+function hint(){
+  if(G.solved)return;const N=G.N;
+  for(let i=0;i<G.puz.length;i++){const z=(i/(N*N))|0,y=((i%(N*N))/N)|0,x=i%N;
+    if(!G.fixed[i]&&G.puz[i]>=0&&conflict(x,y,z,G.puz[i])){focusCell(x,y,z);G.hints++;updateTools();toast('⚠️ A célula em destaque repete uma cor em algum eixo (X, Y ou Z).');return;}}
+  let best=null,bn=99;
+  for(let i=0;i<G.puz.length;i++){if(G.fixed[i]||G.puz[i]>=0)continue;const z=(i/(N*N))|0,y=((i%(N*N))/N)|0,x=i%N;const n=candidates(x,y,z).length;if(n<bn){bn=n;best={x,y,z};}}
+  if(!best){toast('Cubo cheio — use ✅ Verificar.');return;}
+  focusCell(best.x,best.y,best.z);G.hints++;updateTools();
+  toast(bn===0?'🚫 A célula em destaque não aceita nenhuma cor — há um erro antes dela.':bn===1?'🔎 A célula em destaque só aceita UMA cor. Confira os 3 eixos dela.':`🔎 Comece por aqui: restam só ${bn} cores possíveis nesta célula.`);
+}
+function focusCell(x,y,z){
+  if(G.axis==='X')G.layer=x;else if(G.axis==='Y')G.layer=y;else G.layer=z;
+  G.selCell={x,y,z};renderSlice();updateCube();
+  // pulso de dica no slice
+  const N=G.N;[...document.getElementById('slice').children].forEach(sc=>sc.classList.remove('hint'));
+  const sl=document.getElementById('slice');
+  for(let b=0;b<N;b++)for(let a=0;a<N;a++){const co=coordOf(a,b);if(co.x===x&&co.y===y&&co.z===z){sl.children[b*N+a].classList.add('hint');}}
+}
+function checkCube(){
+  const N=G.N;let wrong=0;
+  for(let i=0;i<G.puz.length;i++)if(!G.fixed[i]&&G.puz[i]>=0&&G.puz[i]!==G.sol[i])wrong++;
+  toast(wrong?`❌ ${wrong} cor(es) no lugar errado.`:'✅ Tudo certo até aqui!');
+  renderSlice();updateCube();
+}
+function moveLayer(d){G.layer=(G.layer+d+G.N)%G.N;G.selCell=null;renderSlice();updateCube();}
+function isComplete(){for(let i=0;i<G.puz.length;i++)if(G.puz[i]!==G.sol[i])return false;return true;}
+function updateLeft(){const left=G.puz.filter(v=>v<0).length;document.getElementById('statLeft').textContent=left;}
+function updateTools(){document.getElementById('toolUndo').disabled=G.history.length===0;document.getElementById('toolErase').disabled=!G.selCell;}
+
+/* ================= TIMER / VITÓRIA ================= */
+let timer=null;
+function startTimer(){stopTimer();updateLeft();timer=setInterval(()=>{if(G.solved)return;const s=Math.floor((Date.now()-G.start)/1000);document.getElementById('statTime').textContent=fmt(s);},500);}
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function fmt(s){return ((s/60)|0)+':'+String(s%60).padStart(2,'0');}
+function win(){
+  if(G.solved)return;G.solved=true;stopTimer();
+  const s=Math.floor((Date.now()-G.start)/1000);
+  const perfeita=G.errors===0, mestre=G.errors===0&&G.hints===0&&G.undos===0;
+  const base={Fácil:20,Médio:35,Difícil:55}[sel.diff]*(G.N===4?1.6:1);
+  let reward=Math.round(base+(perfeita?15:0)+(mestre?25:0)-G.hints*3);reward=Math.max(5,reward);
+  DB.crystals+=reward;persist();
+  showModal(`<div class="emoji">🧊✨</div><h2>Cubo Restaurado!</h2>
+    <p class="muted">${SIZES[G.N]} • ${sel.diff}<br>Tempo ${fmt(s)} · Erros ${G.errors} · Dicas ${G.hints}</p>
+    <p class="muted">${mestre?'👑 Vitória Mestre (sem erros, sem dicas, sem desfazer)':perfeita?'✨ Vitória Perfeita (sem erros)':'🏁 Completa'}</p>
+    <div class="reward">+${reward} 💎</div>
+    <button class="btn" onclick="hideModal();startGame()">🔄 Novo cubo</button>
+    <button class="btn sec" style="margin-top:10px" onclick="hideModal();go('home')">🏠 Início</button>`);
+}
+function confirmQuit(){showModal(`<div class="emoji">🚪</div><h2>Sair?</h2><p class="muted">O progresso deste cubo será perdido.</p><button class="btn" onclick="hideModal()">Continuar</button><button class="btn sec" style="margin-top:10px" onclick="hideModal();go('home')">Sair</button>`);}
+function openHowTo(){showModal(`<div class="emoji">🧊</div><h2>Como jogar</h2><p class="muted" style="text-align:left">
+1. <b>Arraste</b> o cubo para girá-lo. Use 💥 para "explodir" e ver o interior.<br>
+2. No painel inferior, escolha o eixo (X/Y/Z) e a <b>camada</b> com ‹ ›.<br>
+3. Toque numa célula e escolha uma cor.<br>
+4. <b>Nenhuma cor</b> pode repetir nas três linhas (X, Y, Z) que passam por cada célula.<br>
+5. Preencha tudo certo para restaurar o cubo.<br><br>
+💡 A Dica orienta sem dar a resposta. 🎯 Focar camada escurece o resto do cubo. 🔣 Símbolos ajudam daltônicos.</p>
+<button class="btn" onclick="hideModal()">Entendi!</button>`);}
+function showModal(h){document.getElementById('modalBox').innerHTML=h;document.getElementById('overlay').classList.remove('hidden');}
+function hideModal(){document.getElementById('overlay').classList.add('hidden');}
+let toastT=null;function toast(m){let t=document.querySelector('.toast');if(t)t.remove();t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2400);}
+
+/* loop de auto-rotação */
+function loop(){if(auto&&!G.solved&&G.N){rotY+=0.4;applyRot();}requestAnimationFrame(loop);}
+window.addEventListener('resize',()=>{if(G.N&&!document.getElementById('screen-game').classList.contains('hidden'))renderSlice();});
+
+/* início */
+persist();renderHome();document.getElementById('symBtn').textContent='🔣 Símbolos: '+(DB.symbols?'ON':'OFF');loop();go('home');
+</script>
+</body>
+</html>

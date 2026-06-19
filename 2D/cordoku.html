@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CORdoKU — Restaurador de Harmonia Cromática</title>
+<style>
+/* ===================== TEMA VISUAL ===================== */
+:root{
+  --bg0:#0f1326; --bg1:#1a1f3d; --bg2:#252a52;
+  --ink:#eef1ff; --ink-dim:#9aa2cc;
+  --card:rgba(255,255,255,.06); --card-br:rgba(255,255,255,.12);
+  --accent:#7c5cff; --accent2:#39d4c8; --gold:#f2c23e;
+  --good:#28c46b; --bad:#e8485f;
+  --cell:#161a33; --cell-fixed:#1e2444; --cell-sel:#2c3470;
+  --grid-line:rgba(255,255,255,.08); --grid-strong:rgba(255,255,255,.30);
+  --shadow:0 10px 40px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 700px at 80% -10%, #2a2060 0%, transparent 55%),
+    radial-gradient(1000px 700px at -10% 110%, #103a4d 0%, transparent 55%),
+    linear-gradient(160deg,var(--bg0),var(--bg1) 60%,var(--bg2));
+  background-attachment:fixed;
+  min-height:100%;
+  display:flex;flex-direction:column;align-items:center;
+  overflow-x:hidden;
+}
+.wrap{width:100%;max-width:560px;padding:18px 16px 40px;margin:0 auto}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:.3px}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+.hidden{display:none!important}
+.fade{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===================== CABEÇALHO ===================== */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:13px;position:relative;overflow:hidden;
+  background:conic-gradient(from 0deg,#e8485f,#f2c23e,#28c46b,#39d4c8,#3d7be8,#a566e0,#e8485f);
+  box-shadow:0 6px 22px rgba(124,92,255,.5)}
+.logo::after{content:"";position:absolute;inset:7px;border-radius:8px;background:var(--bg0)}
+.brand .t{font-size:20px;line-height:1}
+.brand .s{font-size:11px;color:var(--ink-dim);letter-spacing:1px;text-transform:uppercase}
+.crystals{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--card-br);
+  padding:7px 12px;border-radius:30px;font-weight:700;font-size:14px}
+.crystals b{color:var(--gold)}
+
+/* ===================== CARTÕES / BOTÕES ===================== */
+.panel{background:var(--card);border:1px solid var(--card-br);border-radius:20px;padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(6px)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:15px;
+  font-weight:700;font-size:16px;background:linear-gradient(135deg,var(--accent),#5b8cff);box-shadow:0 8px 24px rgba(91,140,255,.35);transition:transform .12s, filter .12s}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:var(--card);border:1px solid var(--card-br);box-shadow:none}
+.btn.ghost{background:transparent;border:1px solid var(--card-br);box-shadow:none;font-size:14px;padding:11px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px}
+.muted{color:var(--ink-dim);font-size:13px;line-height:1.5}
+
+/* ===================== HOME ===================== */
+.hero{text-align:center;padding:10px 6px 18px}
+.hero .big{font-size:34px;background:linear-gradient(90deg,#e8485f,#f2c23e,#28c46b,#39d4c8,#a566e0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--ink-dim);font-size:14px;margin:10px 0 0;line-height:1.6}
+
+/* ===================== MUNDOS ===================== */
+.worlds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.world{position:relative;border-radius:18px;padding:16px;min-height:128px;border:1px solid var(--card-br);
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transition:transform .12s}
+.world:active{transform:scale(.97)}
+.world.locked{filter:grayscale(.7) brightness(.6)}
+.world .wn{font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.85}
+.world .wt{font-size:17px;margin-top:2px;line-height:1.15}
+.world .wd{font-size:12px;opacity:.85;margin-top:6px}
+.world .dots{display:flex;gap:5px;margin-top:10px}
+.world .dots i{width:14px;height:14px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.world .lock{position:absolute;top:12px;right:12px;font-size:18px}
+.world .stars{position:absolute;bottom:12px;right:12px;font-size:13px;color:var(--gold)}
+
+/* ===================== SELETOR ===================== */
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:84px;padding:12px 8px;border-radius:13px;background:var(--card);border:1px solid var(--card-br);font-weight:700;font-size:13px;transition:.12s}
+.seg button.on{background:linear-gradient(135deg,var(--accent),#5b8cff);border-color:transparent}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes button{padding:12px;border-radius:13px;background:var(--card);border:1px solid var(--card-br);text-align:left}
+.modes button.on{border-color:var(--accent2);background:rgba(57,212,200,.12)}
+.modes .mt{font-weight:700;font-size:14px}
+.modes .md{font-size:11px;color:var(--ink-dim);margin-top:3px}
+
+/* ===================== JOGO ===================== */
+.gamehead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+.stat{background:var(--card);border:1px solid var(--card-br);border-radius:12px;padding:8px 12px;text-align:center;min-width:64px}
+.stat .k{font-size:10px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.5px}
+.stat .v{font-size:17px;font-weight:800;margin-top:1px}
+.stat .v.warn{color:var(--bad)}
+
+.boardwrap{display:flex;justify-content:center;margin:4px 0 14px}
+.board{display:grid;gap:0;background:var(--grid-strong);padding:3px;border-radius:14px;box-shadow:var(--shadow);position:relative}
+.cell{position:relative;background:var(--cell);display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--grid-line);transition:background .12s}
+.cell.fixed{background:var(--cell-fixed)}
+.cell.sel{background:var(--cell-sel);box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.peer{background:#1b2142}
+.cell.same .chip{box-shadow:0 0 0 3px var(--accent2),0 0 16px var(--accent2)}
+.cell.err .chip{box-shadow:0 0 0 3px var(--bad),0 0 14px var(--bad)}
+.cell.hintcell{box-shadow:inset 0 0 0 3px var(--gold)!important;animation:hintpulse 1s ease infinite}
+@keyframes hintpulse{0%,100%{background:var(--cell-sel)}50%{background:#3b3418}}
+.cell.seqok .chip{animation:seqok .75s ease}
+@keyframes seqok{0%,100%{box-shadow:0 4px 10px rgba(0,0,0,.35)}45%{box-shadow:0 0 0 3px var(--good),0 0 22px var(--good)}}
+.cell.seqbad .chip{animation:seqbad .75s ease}
+@keyframes seqbad{0%,100%{box-shadow:0 4px 10px rgba(0,0,0,.35)}45%{box-shadow:0 0 0 3px var(--bad),0 0 22px var(--bad)}}
+.cell.fog{background:#0c0f1f}
+.cell.fog .chip{opacity:0;transform:scale(.2)}
+.cell.fog::after{content:"";position:absolute;inset:14%;border-radius:30%;
+  background:repeating-linear-gradient(45deg,#1a1f3d,#1a1f3d 6px,#222a52 6px,#222a52 12px)}
+.chip{width:74%;height:74%;border-radius:30%;display:flex;align-items:center;justify-content:center;
+  font-weight:900;color:rgba(255,255,255,.92);transition:transform .15s, opacity .15s;
+  box-shadow:0 4px 10px rgba(0,0,0,.35), inset 0 2px 6px rgba(255,255,255,.25), inset 0 -3px 8px rgba(0,0,0,.25)}
+.chip.pop{animation:pop .22s ease}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.glyph{font-size:60%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+
+/* paleta de cores */
+.palette{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.swatch{position:relative;width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 16px rgba(0,0,0,.4), inset 0 2px 6px rgba(255,255,255,.3), inset 0 -3px 8px rgba(0,0,0,.25);
+  transition:transform .12s;border:2px solid transparent}
+.swatch:active{transform:scale(.9)}
+.swatch.on{border-color:#fff;transform:translateY(-4px) scale(1.05)}
+.swatch.done{opacity:.28;pointer-events:none}
+.swatch .cnt{position:absolute;bottom:-7px;right:-5px;background:var(--bg0);color:var(--ink);font-size:10px;font-weight:800;
+  border-radius:10px;padding:1px 5px;border:1px solid var(--card-br)}
+.swatch .g{font-size:20px;color:rgba(255,255,255,.9);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+
+.tools{display:flex;gap:8px}
+.tool{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 4px;border-radius:14px;
+  background:var(--card);border:1px solid var(--card-br);font-size:11px;font-weight:600;color:var(--ink-dim);transition:.12s}
+.tool:active{transform:scale(.94)}
+.tool .ic{font-size:19px}
+.tool:disabled{opacity:.35}
+
+.rulebar{background:rgba(57,212,200,.1);border:1px solid rgba(57,212,200,.3);border-radius:13px;padding:10px 13px;margin-bottom:12px;font-size:13px;line-height:1.5}
+.rulebar b{color:var(--accent2)}
+
+/* ===================== MODAL ===================== */
+.overlay{position:fixed;inset:0;background:rgba(8,10,22,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal{max-width:380px;width:100%;text-align:center;animation:fade .3s ease}
+.modal .emoji{font-size:54px;line-height:1}
+.modal h2{font-size:24px;margin:8px 0 4px}
+.medals{display:flex;justify-content:center;gap:10px;margin:16px 0}
+.medal{background:var(--card);border:1px solid var(--card-br);border-radius:13px;padding:10px 6px;flex:1}
+.medal .mi{font-size:22px}
+.medal .ml{font-size:10px;color:var(--ink-dim);margin-top:3px}
+.medal.win{border-color:var(--gold);background:rgba(242,194,62,.12)}
+.reward{font-size:18px;font-weight:800;color:var(--gold);margin:6px 0 14px}
+
+.footnote{text-align:center;color:var(--ink-dim);font-size:11px;margin-top:22px;line-height:1.6}
+.backbtn{background:var(--card);border:1px solid var(--card-br);border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.title-sm{font-size:13px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:1px;margin:18px 0 10px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--card-br);
+  padding:11px 18px;border-radius:30px;font-size:13px;font-weight:600;box-shadow:var(--shadow);z-index:60;animation:fade .25s ease}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- CABEÇALHO -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo"></div>
+      <div><div class="t">CORdoKU</div><div class="s">Harmonia Cromática</div></div>
+    </div>
+    <div class="crystals">💎 <b id="crystalCount">0</b></div>
+  </div>
+
+  <!-- ============ TELA: HOME ============ -->
+  <section id="screen-home">
+    <div class="panel hero">
+      <h1 class="big">Restaure as Cores</h1>
+      <p>Uma tempestade apagou os padrões cromáticos dos mundos.<br>Sem números — só lógica, padrões e cor.<br>Complete cada tabuleiro: nenhuma cor pode repetir na linha, coluna ou região.</p>
+    </div>
+    <button class="btn" style="margin-top:14px" onclick="go('worlds')">🎮 Jogar</button>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" onclick="openHowTo()">❓ Como jogar</button>
+      <button class="btn ghost" onclick="toggleSymbols()" id="symBtn">🔣 Símbolos: OFF</button>
+    </div>
+    <div class="footnote">Indicado para crianças, adultos, jogadores de Sudoku e estimulação cognitiva.<br>Progresso salvo automaticamente neste dispositivo.</div>
+  </section>
+
+  <!-- ============ TELA: MUNDOS ============ -->
+  <section id="screen-worlds" class="hidden">
+    <div class="gamehead"><button class="backbtn" onclick="go('home')">‹ Início</button><h3>Escolha um Mundo</h3><div style="width:64px"></div></div>
+    <div class="worlds" id="worldGrid"></div>
+    <div class="footnote">Conclua fases para ganhar 💎 e desbloquear o próximo mundo.</div>
+  </section>
+
+  <!-- ============ TELA: SETUP DA FASE ============ -->
+  <section id="screen-setup" class="hidden">
+    <div class="gamehead"><button class="backbtn" onclick="go('worlds')">‹ Mundos</button><h3 id="setupTitle">Mundo</h3><div style="width:64px"></div></div>
+    <div class="panel">
+      <div class="rulebar" id="setupRule"></div>
+      <div class="title-sm" style="margin-top:0">Dificuldade</div>
+      <div class="seg" id="diffSeg"></div>
+      <div class="title-sm">Modo de jogo</div>
+      <div class="modes" id="modeGrid"></div>
+    </div>
+    <button class="btn" style="margin-top:14px" onclick="startGame()">▶ Começar</button>
+  </section>
+
+  <!-- ============ TELA: JOGO ============ -->
+  <section id="screen-game" class="hidden">
+    <div class="gamehead">
+      <button class="backbtn" onclick="confirmQuit()">‹ Sair</button>
+      <div class="stat"><div class="k" id="statKa">Tempo</div><div class="v" id="statVa">0:00</div></div>
+      <div class="stat"><div class="k" id="statKb">Erros</div><div class="v" id="statVb">0</div></div>
+    </div>
+    <div class="rulebar" id="gameRule"></div>
+    <div class="boardwrap"><div class="board" id="board"></div></div>
+    <div class="palette" id="palette"></div>
+    <div class="tools">
+      <button class="tool" id="toolErase" onclick="eraseCell()"><span class="ic">🧹</span>Apagar</button>
+      <button class="tool" id="toolUndo" onclick="undo()"><span class="ic">↩️</span>Desfazer</button>
+      <button class="tool" id="toolHint" onclick="hint()"><span class="ic">💡</span>Dica</button>
+      <button class="tool" id="toolCheck" onclick="checkBoard()"><span class="ic">✅</span>Verificar</button>
+    </div>
+  </section>
+</div>
+
+<!-- ============ MODAIS ============ -->
+<div id="overlay" class="overlay hidden"><div class="panel modal" id="modalBox"></div></div>
+
+<script>
+/* =========================================================================
+   CORdoKU — Engine + Jogo (arquivo único)
+   ----------------------------------------------------------------------
+   Núcleo lógico = "Sudoku de cores":
+     - cada LINHA, COLUNA e REGIÃO não pode repetir cor.
+   O jogador trabalha só com cores (e símbolos opcionais), nunca números.
+   ========================================================================= */
+
+/* ---------- PALETA DE CORES (com símbolo p/ acessibilidade) ---------- */
+const PALETTE = [
+  {name:'Rubi',      css:'#e8485f', glyph:'●'},
+  {name:'Safira',    css:'#3d7be8', glyph:'■'},
+  {name:'Esmeralda', css:'#28c46b', glyph:'▲'},
+  {name:'Âmbar',     css:'#f2c23e', glyph:'◆'},
+  {name:'Ametista',  css:'#a566e0', glyph:'★'},
+  {name:'Coral',     css:'#f0883c', glyph:'✚'},
+  {name:'Turquesa',  css:'#2fc6c6', glyph:'⬣'},
+  {name:'Rosa',      css:'#ed6fb3', glyph:'♥'},
+  {name:'Lima',      css:'#9bd13a', glyph:'⬟'},
+];
+
+/* ---------- DEFINIÇÃO DOS MUNDOS ----------
+   box = [altura, largura] da região; [0,0] = sem regiões (só linha/coluna). */
+const WORLDS = [
+  {id:0, name:'Mundo 1', title:'Jardim das Cores',     size:3, box:[0,0], colors:3,
+   grad:'linear-gradient(135deg,#28c46b,#9bd13a)',
+   rule:'Aprenda o básico: nenhuma cor se repete na mesma <b>linha</b> ou <b>coluna</b>.'},
+  {id:1, name:'Mundo 2', title:'Floresta Cromática',   size:4, box:[2,2], colors:4,
+   grad:'linear-gradient(135deg,#28c46b,#2fc6c6)',
+   rule:'Agora há <b>regiões</b> (blocos 2×2). A cor não pode repetir na linha, coluna <b>nem na região</b>.'},
+  {id:2, name:'Mundo 3', title:'Oceano Prismático',    size:6, box:[2,3], colors:6,
+   grad:'linear-gradient(135deg,#3d7be8,#2fc6c6)',
+   rule:'Seis cores em regiões 2×3. Observe as <b>regiões retangulares</b> com atenção.'},
+  {id:3, name:'Mundo 4', title:'Montanha do Arco-Íris', size:9, box:[3,3], colors:9,
+   grad:'linear-gradient(135deg,#a566e0,#3d7be8)',
+   rule:'O desafio completo: nove cores, regiões 3×3. Pura dedução cromática.'},
+];
+
+/* ---------- DIFICULDADE: nº de pistas (células já reveladas) ---------- */
+const CLUES = {
+  3:{Fácil:6, Médio:5, Difícil:4},
+  4:{Fácil:10,Médio:8, Difícil:6},
+  6:{Fácil:22,Médio:17,Difícil:13},
+  9:{Fácil:42,Médio:34,Difícil:28},
+};
+const DIFFS = ['Fácil','Médio','Difícil'];
+
+/* ---------- MODOS DE JOGO ---------- */
+const MODES = {
+  classica:   {name:'Clássica',     desc:'Sem pressa, sem derrota.',         icon:'🌿'},
+  tempo:      {name:'Tempo',        desc:'Resolva antes do relógio zerar.',  icon:'⏱️'},
+  sobreviv:   {name:'Sobrevivência',desc:'Máx. 3 erros permitidos.',         icon:'❤️'},
+  nevoa:      {name:'Névoa',        desc:'Parte do tabuleiro fica oculta.',  icon:'🌫️'},
+};
+
+/* ============================== ENGINE ============================== */
+// Índice da região de (r,c). Retorna -1 se o mundo não tem regiões.
+function regionId(r,c,size,box){
+  const [bh,bw]=box; if(bh===0) return -1;
+  const perRow = size/bw;
+  return Math.floor(r/bh)*perRow + Math.floor(c/bw);
+}
+// A cor v pode ser colocada em (r,c) sem violar linha/coluna/região?
+function valid(grid,r,c,v,size,box){
+  for(let i=0;i<size;i++){
+    if(grid[r][i]===v) return false;          // linha
+    if(grid[i][c]===v) return false;          // coluna
+  }
+  const reg=regionId(r,c,size,box);
+  if(reg>=0){
+    for(let rr=0;rr<size;rr++)for(let cc=0;cc<size;cc++)
+      if(regionId(rr,cc,size,box)===reg && grid[rr][cc]===v) return false; // região
+  }
+  return true;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// Gera uma solução completa válida via backtracking aleatório.
+function generateSolution(size,box){
+  const grid=Array.from({length:size},()=>Array(size).fill(-1));
+  function fill(pos){
+    if(pos===size*size) return true;
+    const r=(pos/size)|0, c=pos%size;
+    for(const v of shuffle([...Array(size).keys()])){
+      if(valid(grid,r,c,v,size,box)){
+        grid[r][c]=v;
+        if(fill(pos+1)) return true;
+        grid[r][c]=-1;
+      }
+    }
+    return false;
+  }
+  fill(0);
+  return grid;
+}
+
+// Conta soluções até o limite (para garantir puzzle de solução ÚNICA).
+function countSolutions(grid,size,box,limit){
+  let count=0;
+  function solve(){
+    let br=-1,bc=-1;
+    for(let r=0;r<size&&br<0;r++)for(let c=0;c<size;c++)if(grid[r][c]===-1){br=r;bc=c;break;}
+    if(br<0){count++;return;}
+    for(let v=0;v<size;v++){
+      if(valid(grid,br,bc,v,size,box)){
+        grid[br][bc]=v; solve(); grid[br][bc]=-1;
+        if(count>=limit) return;
+      }
+    }
+  }
+  solve(); return count;
+}
+
+// Cria o puzzle: remove células da solução mantendo solução única,
+// tentando chegar ao nº de pistas alvo da dificuldade.
+function makePuzzle(solution,size,box,targetClues){
+  const puzzle=solution.map(r=>r.slice());
+  const cells=shuffle([...Array(size*size).keys()]);
+  let clues=size*size;
+  for(const idx of cells){
+    if(clues<=targetClues) break;
+    const r=(idx/size)|0, c=idx%size;
+    const saved=puzzle[r][c];
+    puzzle[r][c]=-1;
+    const test=puzzle.map(x=>x.slice());
+    if(countSolutions(test,size,box,2)!==1){ puzzle[r][c]=saved; }  // reverte se ficou ambíguo
+    else clues--;
+  }
+  return puzzle;
+}
+
+/* ============================== ESTADO ============================== */
+let S = {}; // estado da partida atual
+const save = {
+  load(){ try{return JSON.parse(localStorage.getItem('cordoku')||'{}');}catch(e){return {};} },
+  put(d){ localStorage.setItem('cordoku',JSON.stringify(d)); }
+};
+let DB = Object.assign({crystals:0, unlocked:1, best:{}, symbols:false}, save.load());
+function persist(){ save.put(DB); refreshHeader(); }
+
+/* ============================== NAVEGAÇÃO ============================== */
+function go(name){
+  ['home','worlds','setup','game'].forEach(s=>{
+    document.getElementById('screen-'+s).classList.toggle('hidden', s!==name);
+  });
+  if(name!=='game') stopTimer();
+  if(name==='worlds') renderWorlds();
+  window.scrollTo(0,0);
+}
+function refreshHeader(){
+  document.getElementById('crystalCount').textContent=DB.crystals;
+  document.getElementById('symBtn').textContent='🔣 Símbolos: '+(DB.symbols?'ON':'OFF');
+}
+function toggleSymbols(){ DB.symbols=!DB.symbols; persist(); if(S.puzzle) renderBoard(); renderPalette&&S.puzzle&&renderPalette(); }
+
+/* ============================== TELA DE MUNDOS ============================== */
+function renderWorlds(){
+  const grid=document.getElementById('worldGrid'); grid.innerHTML='';
+  WORLDS.forEach(w=>{
+    const unlocked = w.id < DB.unlocked;
+    const el=document.createElement('button');
+    el.className='world'+(unlocked?'':' locked');
+    el.style.background=w.grad;
+    const dots=Array.from({length:w.colors},(_,i)=>`<i style="background:${PALETTE[i].css}"></i>`).join('');
+    const stars = bestStars(w.id);
+    el.innerHTML=`
+      <div>
+        <div class="wn">${w.name}</div>
+        <div class="wt">${w.title}</div>
+        <div class="wd">${w.size}×${w.size} • ${w.colors} cores</div>
+      </div>
+      <div class="dots">${dots}</div>
+      ${unlocked?'':'<div class="lock">🔒</div>'}
+      ${stars?`<div class="stars">${'★'.repeat(stars)}</div>`:''}`;
+    el.onclick=()=> unlocked ? openSetup(w.id) : toast('Conclua o mundo anterior para desbloquear 🔒');
+    grid.appendChild(el);
+  });
+}
+function bestStars(wid){
+  let s=0; DIFFS.forEach((d,i)=>{ if(DB.best[wid+'-'+d]) s=Math.max(s,i+1); }); return s;
+}
+
+/* ============================== SETUP DA FASE ============================== */
+let sel = {world:0, diff:'Fácil', mode:'classica'};
+function openSetup(wid){
+  sel.world=wid;
+  const w=WORLDS[wid];
+  document.getElementById('setupTitle').textContent=w.title;
+  document.getElementById('setupRule').innerHTML='🎯 '+w.rule;
+  // dificuldades
+  const ds=document.getElementById('diffSeg'); ds.innerHTML='';
+  DIFFS.forEach(d=>{
+    const b=document.createElement('button'); b.textContent=d;
+    b.className=(sel.diff===d?'on':''); b.onclick=()=>{sel.diff=d;openSetup(wid);};
+    ds.appendChild(b);
+  });
+  // modos
+  const ms=document.getElementById('modeGrid'); ms.innerHTML='';
+  Object.entries(MODES).forEach(([k,m])=>{
+    const b=document.createElement('button'); b.className=(sel.mode===k?'on':'');
+    b.innerHTML=`<div class="mt">${m.icon} ${m.name}</div><div class="md">${m.desc}</div>`;
+    b.onclick=()=>{sel.mode=k;openSetup(wid);};
+    ms.appendChild(b);
+  });
+  go('setup');
+}
+
+/* ============================== INICIAR PARTIDA ============================== */
+function startGame(){
+  const w=WORLDS[sel.world];
+  const target=CLUES[w.size][sel.diff];
+  toast('Gerando tabuleiro…');
+  // pequeno atraso p/ o toast aparecer antes do trabalho pesado
+  setTimeout(()=>{
+    const solution=generateSolution(w.size,w.box);
+    const puzzle=makePuzzle(solution,w.size,w.box,target);
+    S={
+      world:w, size:w.size, box:w.box, colors:w.colors,
+      solution, puzzle:puzzle.map(r=>r.slice()), fixed:puzzle.map(r=>r.map(v=>v>=0)),
+      diff:sel.diff, mode:sel.mode,
+      selCell:null, selColor:null, errors:0, hints:0, undos:0,
+      history:[], startTime:Date.now(), solved:false, fog:new Set(),
+    };
+    // modo névoa: oculta ~35% das células vazias
+    if(sel.mode==='nevoa'){
+      const empty=[];
+      for(let r=0;r<w.size;r++)for(let c=0;c<w.size;c++)if(!S.fixed[r][c])empty.push(r*w.size+c);
+      shuffle(empty).slice(0,Math.floor(empty.length*0.35)).forEach(i=>S.fog.add(i));
+    }
+    setupGameScreen();
+    go('game');
+    startTimer();
+  },60);
+}
+
+function setupGameScreen(){
+  document.getElementById('gameRule').innerHTML='🎯 '+S.world.rule;
+  // estatísticas conforme o modo
+  const ka=document.getElementById('statKa'), va=document.getElementById('statVa');
+  const kb=document.getElementById('statKb'), vb=document.getElementById('statVb');
+  if(S.mode==='tempo'){ ka.textContent='Restante'; } else { ka.textContent='Tempo'; }
+  kb.textContent='Erros'; vb.textContent='0'; vb.classList.remove('warn');
+  renderBoard(); renderPalette(); updateTools();
+}
+
+/* ============================== TABULEIRO ============================== */
+function renderBoard(){
+  const board=document.getElementById('board');
+  const n=S.size;
+  // tamanho responsivo
+  const maxW=Math.min(window.innerWidth-40, 460);
+  const cellPx=Math.floor((maxW-6)/n);
+  board.style.gridTemplateColumns=`repeat(${n},${cellPx}px)`;
+  board.innerHTML='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const cell=document.createElement('div');
+    cell.className='cell';
+    cell.style.width=cellPx+'px'; cell.style.height=cellPx+'px';
+    // bordas reforçadas entre regiões
+    const [bh,bw]=S.box;
+    if(bh>0){
+      if(c%bw===0) cell.style.borderLeft='2px solid var(--grid-strong)';
+      if(r%bh===0) cell.style.borderTop='2px solid var(--grid-strong)';
+      if(c===n-1) cell.style.borderRight='2px solid var(--grid-strong)';
+      if(r===n-1) cell.style.borderBottom='2px solid var(--grid-strong)';
+    }
+    const v=S.puzzle[r][c];
+    if(S.fixed[r][c]) cell.classList.add('fixed');
+    if(S.fog.has(r*n+c)) cell.classList.add('fog');
+    if(v>=0){
+      const chip=document.createElement('div'); chip.className='chip';
+      chip.style.width=Math.floor(cellPx*0.74)+'px'; chip.style.height=Math.floor(cellPx*0.74)+'px';
+      chip.style.background=PALETTE[v].css;
+      if(DB.symbols){ const g=document.createElement('span'); g.className='glyph'; g.style.fontSize=Math.floor(cellPx*0.4)+'px'; g.textContent=PALETTE[v].glyph; chip.appendChild(g); }
+      cell.appendChild(chip);
+    }
+    cell.dataset.r=r; cell.dataset.c=c;
+    cell.onclick=()=>onCellClick(r,c);
+    board.appendChild(cell);
+  }
+  highlight();
+}
+
+function onCellClick(r,c){
+  const n=S.size;
+  // névoa: o primeiro toque apenas dissipa a neblina
+  if(S.fog.has(r*n+c)){ S.fog.delete(r*n+c); renderBoard(); return; }
+  if(S.fixed[r][c]){ S.selCell={r,c}; highlight(); return; }
+  S.selCell={r,c};
+  // se já há cor selecionada na paleta, pinta
+  if(S.selColor!==null) placeColor(r,c,S.selColor);
+  else highlight();
+}
+
+function highlight(){
+  const n=S.size, sc=S.selCell;
+  [...document.getElementById('board').children].forEach(cell=>{
+    const r=+cell.dataset.r, c=+cell.dataset.c;
+    cell.classList.remove('sel','peer','same','err','hintcell');
+    if(!sc) return;
+    if(r===sc.r&&c===sc.c) cell.classList.add('sel');
+    else if(r===sc.r||c===sc.c||regionId(r,c,n,S.box)===regionId(sc.r,sc.c,n,S.box)) cell.classList.add('peer');
+    // realça mesma cor da célula selecionada
+    const selV=S.puzzle[sc.r][sc.c];
+    if(selV>=0 && S.puzzle[r][c]===selV) cell.classList.add('same');
+  });
+  markErrors();
+}
+
+/* ============================== PALETA ============================== */
+function renderPalette(){
+  const pal=document.getElementById('palette'); pal.innerHTML='';
+  for(let i=0;i<S.colors;i++){
+    const sw=document.createElement('button');
+    sw.className='swatch'+(S.selColor===i?' on':'');
+    sw.style.background=PALETTE[i].css;
+    if(DB.symbols) sw.innerHTML=`<span class="g">${PALETTE[i].glyph}</span>`;
+    // contagem restante desta cor (cada cor aparece N vezes no total)
+    const used=countColor(i);
+    const remain=S.size-used;
+    const cnt=document.createElement('span'); cnt.className='cnt'; cnt.textContent=remain;
+    sw.appendChild(cnt);
+    if(remain<=0) sw.classList.add('done');
+    sw.onclick=()=>{
+      S.selColor = (S.selColor===i?null:i);
+      if(S.selColor!==null && S.selCell && !S.fixed[S.selCell.r][S.selCell.c])
+        placeColor(S.selCell.r,S.selCell.c,i);
+      renderPalette();
+    };
+    pal.appendChild(sw);
+  }
+}
+function countColor(v){
+  let n=0; for(let r=0;r<S.size;r++)for(let c=0;c<S.size;c++)if(S.puzzle[r][c]===v)n++;
+  // numa solução completa cada cor aparece exatamente S.size vezes; mostramos quantas faltam no "ideal"
+  return Math.min(n, S.size);
+}
+
+/* ============================== JOGADAS ============================== */
+function placeColor(r,c,v){
+  if(S.fixed[r][c]||S.solved) return;
+  const prev=S.puzzle[r][c];
+  if(prev===v) return;
+  S.history.push({r,c,prev});
+  S.puzzle[r][c]=v;
+  // conta erro se contradiz a solução
+  if(v!==S.solution[r][c]){
+    S.errors++;
+    updateStat('vb',S.errors,true);
+    if(S.mode==='sobreviv' && S.errors>=3) return loseGame('Muitos erros! (3)');
+  }
+  animateCell(r,c);
+  renderBoard(); renderPalette(); updateTools();
+  if(isComplete()){ winGame(); return; }
+  checkSequences(r,c);          // avisa se a linha/coluna/região recém-completada ficou certa ou errada
+}
+
+/* Verifica se a jogada completou alguma linha, coluna ou região e dá retorno visual. */
+function checkSequences(r,c){
+  const n=S.size, groups=[];
+  groups.push({name:'Linha',   cells:[...Array(n)].map((_,i)=>[r,i])});
+  groups.push({name:'Coluna',  cells:[...Array(n)].map((_,i)=>[i,c])});
+  const reg=regionId(r,c,n,S.box);
+  if(reg>=0){
+    const rc=[];
+    for(let rr=0;rr<n;rr++)for(let cc=0;cc<n;cc++) if(regionId(rr,cc,n,S.box)===reg) rc.push([rr,cc]);
+    groups.push({name:'Região', cells:rc});
+  }
+  let msg=null;
+  for(const g of groups){
+    if(g.cells.some(([rr,cc])=>S.puzzle[rr][cc]<0)) continue;       // ainda não está completa
+    const ok = new Set(g.cells.map(([rr,cc])=>S.puzzle[rr][cc])).size===n;
+    flashCells(g.cells, ok);
+    msg = ok ? `✅ ${g.name} completa e correta!` : `❌ ${g.name} completa, mas tem cor repetida.`;
+  }
+  if(msg) toast(msg);
+}
+function flashCells(cells, ok){
+  const cls=ok?'seqok':'seqbad', board=document.getElementById('board');
+  cells.forEach(([r,c])=>{
+    const cell=board.children[r*S.size+c];
+    if(cell){ cell.classList.add(cls); setTimeout(()=>cell.classList.remove(cls),760); }
+  });
+}
+function eraseCell(){
+  const sc=S.selCell; if(!sc||S.fixed[sc.r][sc.c]) return;
+  if(S.puzzle[sc.r][sc.c]<0) return;
+  S.history.push({r:sc.r,c:sc.c,prev:S.puzzle[sc.r][sc.c]});
+  S.puzzle[sc.r][sc.c]=-1;
+  renderBoard(); renderPalette(); updateTools();
+}
+function undo(){
+  const m=S.history.pop(); if(!m) return;
+  S.undos++;
+  S.puzzle[m.r][m.c]=m.prev;
+  renderBoard(); renderPalette(); updateTools();
+}
+// Candidatos de cor possíveis para uma célula vazia (sem violar linha/coluna/região).
+function candidates(r,c){
+  const out=[];
+  for(let v=0;v<S.colors;v++) if(valid(S.puzzle,r,c,v,S.size,S.box)) out.push(v);
+  return out;
+}
+// DICA: orienta o jogador com informação lógica — NUNCA preenche a resposta.
+function hint(){
+  if(S.solved) return;
+  // 1) Já existe uma cor repetida no tabuleiro? Aponte o problema, sem corrigir.
+  for(let r=0;r<S.size;r++)for(let c=0;c<S.size;c++){
+    if(!S.fixed[r][c] && S.puzzle[r][c]>=0 && hasConflict(r,c,S.puzzle[r][c])){
+      S.selCell={r,c}; S.hints++;
+      renderBoard(); pulseHint(r,c); updateTools();
+      toast('⚠️ A célula em destaque repete uma cor. Compare a linha, a coluna e a região dela.');
+      return;
+    }
+  }
+  // 2) Sugere por onde começar: a célula vazia com MENOS cores possíveis.
+  let best=null, bestN=99;
+  for(let r=0;r<S.size;r++)for(let c=0;c<S.size;c++){
+    if(S.fixed[r][c] || S.puzzle[r][c]>=0) continue;
+    const n=candidates(r,c).length;
+    if(n<bestN){ bestN=n; best={r,c}; }
+  }
+  if(!best){ toast('Não há células vazias — use ✅ Verificar.'); return; }
+  S.selCell=best; S.hints++; S.fog.delete(best.r*S.size+best.c);
+  renderBoard(); pulseHint(best.r,best.c); updateTools();
+  if(bestN===0)
+    toast('🚫 A célula em destaque não aceita nenhuma cor agora — há um erro antes dela. Tente ↩️ Desfazer.');
+  else if(bestN===1)
+    toast('🔎 A célula em destaque só aceita UMA cor possível. Veja o que já existe na linha, coluna e região dela.');
+  else
+    toast('🔎 Comece pela célula em destaque: restam apenas '+bestN+' cores possíveis para ela.');
+}
+function pulseHint(r,c){
+  const cell=document.getElementById('board').children[r*S.size+c];
+  if(cell) cell.classList.add('hintcell');
+}
+function checkBoard(){
+  let wrong=0;
+  for(let r=0;r<S.size;r++)for(let c=0;c<S.size;c++)
+    if(!S.fixed[r][c] && S.puzzle[r][c]>=0 && S.puzzle[r][c]!==S.solution[r][c]) wrong++;
+  markErrors(true);
+  toast(wrong? `❌ ${wrong} cor(es) no lugar errado`:'✅ Tudo correto até agora!');
+}
+function markErrors(force){
+  const board=document.getElementById('board');
+  [...board.children].forEach(cell=>{
+    const r=+cell.dataset.r,c=+cell.dataset.c;
+    cell.classList.remove('err');
+    const v=S.puzzle[r][c];
+    if(v<0||S.fixed[r][c]) return;
+    // erro = conflito com vizinho de mesma linha/coluna/região
+    if(hasConflict(r,c,v)) cell.classList.add('err');
+  });
+}
+function hasConflict(r,c,v){
+  const n=S.size;
+  for(let i=0;i<n;i++){
+    if(i!==c && S.puzzle[r][i]===v) return true;
+    if(i!==r && S.puzzle[i][c]===v) return true;
+  }
+  const reg=regionId(r,c,n,S.box);
+  if(reg>=0) for(let rr=0;rr<n;rr++)for(let cc=0;cc<n;cc++)
+    if((rr!==r||cc!==c)&&regionId(rr,cc,n,S.box)===reg&&S.puzzle[rr][cc]===v) return true;
+  return false;
+}
+function isComplete(){
+  for(let r=0;r<S.size;r++)for(let c=0;c<S.size;c++)
+    if(S.puzzle[r][c]!==S.solution[r][c]) return false;
+  return true;
+}
+function animateCell(r,c){
+  setTimeout(()=>{
+    const idx=r*S.size+c;
+    const chip=document.getElementById('board').children[idx].querySelector('.chip');
+    if(chip){chip.classList.add('pop');}
+  },0);
+}
+
+/* ============================== FERRAMENTAS / ESTADO ============================== */
+function updateTools(){
+  document.getElementById('toolUndo').disabled = S.history.length===0;
+  document.getElementById('toolErase').disabled = !S.selCell || S.fixed?.[S.selCell?.r]?.[S.selCell?.c];
+}
+function updateStat(which,val,warn){
+  const el=document.getElementById('stat'+ (which==='va'?'Va':'Vb'));
+  el.textContent=val; if(warn) el.classList.add('warn');
+}
+
+/* ============================== TEMPORIZADOR ============================== */
+let timer=null;
+const TIME_LIMIT = {3:120,4:240,6:480,9:900}; // segundos p/ modo Tempo
+function startTimer(){
+  stopTimer();
+  timer=setInterval(()=>{
+    if(S.solved) return;
+    const elapsed=Math.floor((Date.now()-S.startTime)/1000);
+    if(S.mode==='tempo'){
+      const left=TIME_LIMIT[S.size]-elapsed;
+      document.getElementById('statVa').textContent=fmt(Math.max(0,left));
+      if(left<=0) return loseGame('O tempo acabou! ⏱️');
+    }else{
+      document.getElementById('statVa').textContent=fmt(elapsed);
+    }
+  },250);
+}
+function stopTimer(){ if(timer){clearInterval(timer);timer=null;} }
+function fmt(s){ const m=(s/60)|0; return m+':'+String(s%60).padStart(2,'0'); }
+
+/* ============================== VITÓRIA / DERROTA ============================== */
+function winGame(){
+  if(S.solved) return;
+  S.solved=true; stopTimer();
+  const elapsed=Math.floor((Date.now()-S.startTime)/1000);
+  const inTime = S.mode!=='tempo' || elapsed<=TIME_LIMIT[S.size];
+  const perfeita = S.errors===0;
+  const mestre   = S.errors===0 && S.hints===0 && S.undos===0;
+  const lendaria = perfeita && S.mode==='tempo' && inTime;
+
+  // recompensa em cristais
+  const base={Fácil:10,Médio:18,Difícil:30}[S.diff];
+  let reward=base + (perfeita?10:0) + (mestre?15:0) + (lendaria?20:0) - S.hints*3;
+  reward=Math.max(3,reward);
+  DB.crystals+=reward;
+
+  // melhor estrelas por (mundo+dificuldade)
+  const stars = mestre?3:(perfeita?2:1);
+  const key=S.world.id+'-'+S.diff;
+  DB.best[key]=Math.max(DB.best[key]||0, stars);
+
+  // desbloqueio do próximo mundo
+  if(S.world.id+1>DB.unlocked && S.world.id+1<=WORLDS.length) DB.unlocked=S.world.id+1;
+  if(S.world.id+1>DB.unlocked) DB.unlocked=S.world.id+1;
+  DB.unlocked=Math.max(DB.unlocked, Math.min(WORLDS.length, S.world.id+2));
+  persist();
+
+  const tiers=[
+    {ok:true,     i:'🏁',l:'Completa'},
+    {ok:perfeita, i:'✨',l:'Perfeita'},
+    {ok:mestre,   i:'👑',l:'Mestre'},
+    {ok:lendaria, i:'🌈',l:'Lendária'},
+  ];
+  showModal(`
+    <div class="emoji">🎉</div>
+    <h2>Harmonia Restaurada!</h2>
+    <p class="muted">${S.world.title} • ${S.diff}<br>Tempo ${fmt(elapsed)} · Erros ${S.errors} · Dicas ${S.hints}</p>
+    <div class="medals">
+      ${tiers.map(t=>`<div class="medal ${t.ok?'win':''}"><div class="mi">${t.ok?t.i:'🔒'}</div><div class="ml">${t.l}</div></div>`).join('')}
+    </div>
+    <div class="reward">+${reward} 💎</div>
+    <button class="btn" onclick="hideModal();startGame()">🔄 Jogar de novo</button>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sec" onclick="hideModal();go('worlds')">🗺️ Mundos</button>
+      <button class="btn sec" onclick="hideModal();go('setup')">⚙️ Ajustar</button>
+    </div>
+  `);
+  rankToast();
+}
+function loseGame(msg){
+  if(S.solved) return;
+  S.solved=true; stopTimer();
+  showModal(`
+    <div class="emoji">🌧️</div>
+    <h2>Fim da fase</h2>
+    <p class="muted">${msg}</p>
+    <p class="muted">No modo Clássico não existe derrota — você pode tentar quantas vezes quiser.</p>
+    <button class="btn" onclick="hideModal();startGame()">🔄 Tentar de novo</button>
+    <button class="btn sec" style="margin-top:10px" onclick="hideModal();go('worlds')">🗺️ Mundos</button>
+  `);
+}
+function rankToast(){
+  const c=DB.crystals;
+  const ranks=[[0,'Bronze 🥉'],[60,'Prata 🥈'],[150,'Ouro 🥇'],[300,'Diamante 💠'],[550,'Prisma 🌈'],[900,'Mestre da Cor 👑']];
+  let r=ranks[0][1]; ranks.forEach(([t,n])=>{if(c>=t)r=n;});
+  setTimeout(()=>toast('Ranking atual: '+r),900);
+}
+
+/* ============================== MODAIS / UTIL ============================== */
+function showModal(html){ document.getElementById('modalBox').innerHTML=html; document.getElementById('overlay').classList.remove('hidden'); }
+function hideModal(){ document.getElementById('overlay').classList.add('hidden'); }
+function confirmQuit(){
+  showModal(`
+    <div class="emoji">🚪</div><h2>Sair da fase?</h2>
+    <p class="muted">Seu progresso nesta fase será perdido.</p>
+    <button class="btn" onclick="hideModal()">Continuar jogando</button>
+    <button class="btn sec" style="margin-top:10px" onclick="hideModal();go('worlds')">Sair</button>
+  `);
+}
+function openHowTo(){
+  showModal(`
+    <div class="emoji">🎨</div><h2>Como jogar</h2>
+    <p class="muted" style="text-align:left">
+    1. Toque numa célula vazia.<br>
+    2. Escolha uma cor na paleta.<br>
+    3. <b>Nenhuma cor pode se repetir</b> na mesma linha, coluna ou região.<br>
+    4. Complete o tabuleiro para restaurar a harmonia.<br><br>
+    💡 <b>Dica</b> não dá a resposta: ela aponta a melhor célula para pensar e diz quantas cores ainda cabem ali (ou avisa se há uma cor repetida). ↩️ <b>Desfazer</b>, 🧹 <b>Apagar</b> e ✅ <b>Verificar</b> ajudam no caminho.<br>
+    🔣 Ative <b>Símbolos</b> na tela inicial para um modo amigável a daltônicos.
+    </p>
+    <button class="btn" onclick="hideModal()">Entendi!</button>
+  `);
+}
+let toastT=null;
+function toast(msg){
+  let t=document.querySelector('.toast'); if(t) t.remove();
+  t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t);
+  clearTimeout(toastT); toastT=setTimeout(()=>t.remove(),2200);
+}
+
+window.addEventListener('resize',()=>{ if(S.puzzle && !document.getElementById('screen-game').classList.contains('hidden')) renderBoard(); });
+
+/* ============================== INÍCIO ============================== */
+refreshHeader();
+go('home');
+</script>
+</body>
+</html>
