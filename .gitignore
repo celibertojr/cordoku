@@ -1,1 +1,7 @@
-STATUS.md
+*
+!/.gitignore
+!/README.md
+!/2D/
+!/2D/cordoku.html
+!/3D/
+!/3D/cordoku3d.html
