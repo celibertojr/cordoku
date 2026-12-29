@@ -520,11 +520,10 @@ function onCellClick(r,c){
   const n=S.size;
   // névoa: o primeiro toque apenas dissipa a neblina
   if(S.fog.has(r*n+c)){ S.fog.delete(r*n+c); renderBoard(); return; }
-  if(S.fixed[r][c]){ S.selCell={r,c}; highlight(); return; }
+  // MODELO "CÉLULA PRIMEIRO": clicar numa célula apenas a SELECIONA.
+  // A cor só é aplicada quando o jogador toca num botão da paleta.
   S.selCell={r,c};
-  // se já há cor selecionada na paleta, pinta
-  if(S.selColor!==null) placeColor(r,c,S.selColor);
-  else highlight();
+  highlight();
 }
 
 function highlight(){
@@ -550,16 +549,18 @@ function renderPalette(){
     sw.className='swatch'+(S.selColor===i?' on':'');
     sw.style.background=PALETTE[i].css;
     if(DB.symbols) sw.innerHTML=`<span class="g">${PALETTE[i].glyph}</span>`;
-    // contagem restante desta cor (cada cor aparece N vezes no total)
+    // contagem restante desta cor (indicador apenas — NUNCA desabilita o botão)
     const used=countColor(i);
     const remain=S.size-used;
     const cnt=document.createElement('span'); cnt.className='cnt'; cnt.textContent=remain;
     sw.appendChild(cnt);
-    if(remain<=0) sw.classList.add('done');
+    // (correção Bug A) antes o botão travava ao atingir N usos, mesmo com peças
+    // erradas, impedindo o jogador de escolher a cor. Agora fica sempre clicável.
     sw.onclick=()=>{
-      S.selColor = (S.selColor===i?null:i);
-      if(S.selColor!==null && S.selCell && !S.fixed[S.selCell.r][S.selCell.c])
-        placeColor(S.selCell.r,S.selCell.c,i);
+      // (correção Bug B) aplica a cor na célula selecionada; não "arma" a cor.
+      if(!S.selCell || S.fixed[S.selCell.r][S.selCell.c]){ toast('Toque numa célula vazia primeiro 🎨'); return; }
+      S.selColor=i;                 // apenas destaque visual do último toque
+      placeColor(S.selCell.r,S.selCell.c,i);
       renderPalette();
     };
     pal.appendChild(sw);
@@ -844,6 +845,7 @@ function toast(msg){
 window.addEventListener('resize',()=>{ if(S.puzzle && !document.getElementById('screen-game').classList.contains('hidden')) renderBoard(); });
 
 /* ============================== INÍCIO ============================== */
+/* v0.2.1 — correções: paleta não trava (Bug A); toque "célula primeiro" (Bug B) */
 refreshHeader();
 go('home');
 </script>

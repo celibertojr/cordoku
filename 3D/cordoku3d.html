@@ -321,11 +321,11 @@ scene.addEventListener('pointerdown',e=>{drag=true;dragged=false;lastX=e.clientX
 scene.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>4)dragged=true;rotY+=dx*0.5;rotX-=dy*0.5;rotX=Math.max(-89,Math.min(89,rotX));lastX=e.clientX;lastY=e.clientY;applyRot();});
 scene.addEventListener('pointerup',()=>{drag=false;});
 function selectFromCube(x,y,z){
-  // ajusta a camada do editor para a face clicada e seleciona a célula
+  // ajusta a camada do editor para a face clicada e apenas SELECIONA a célula
+  // (correção Bug B: não pinta automaticamente ao clicar no cubo)
   if(G.axis==='X')G.layer=x;else if(G.axis==='Y')G.layer=y;else G.layer=z;
   G.selCell={x,y,z};
   renderSlice();updateCube();
-  if(G.selCol!==null) place(x,y,z,G.selCol);
 }
 let autoTimer=null;
 function toggleAuto(){auto=!auto;document.getElementById('autoBtn').classList.toggle('on',auto);}
@@ -370,10 +370,10 @@ function renderSlice(){
   }
 }
 function onCellClick(x,y,z){
-  const N=G.N;
-  if(G.fixed[idx(x,y,z,N)]){G.selCell={x,y,z};renderSlice();updateCube();return;}
+  // MODELO "CÉLULA PRIMEIRO" (correção Bug B): clicar só SELECIONA a célula;
+  // a cor é aplicada quando o jogador toca num botão da paleta.
   G.selCell={x,y,z};
-  if(G.selCol!==null)place(x,y,z,G.selCol);else{renderSlice();updateCube();}
+  renderSlice();updateCube();
 }
 
 /* ================= PALETA / JOGADAS ================= */
@@ -382,10 +382,16 @@ function renderPalette(){
   for(let v=0;v<N;v++){
     const sw=document.createElement('button');sw.className='swatch'+(G.selCol===v?' on':'');sw.style.background=PALETTE[v].css;
     if(DB.symbols)sw.innerHTML=`<span class="g">${PALETTE[v].glyph}</span>`;
-    const used=G.puz.filter(c=>c===v).length;const remain=N*N-used; // cada cor aparece N*N vezes no cubo completo
+    const used=G.puz.filter(c=>c===v).length;const remain=N*N-used; // indicador apenas
     const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=remain;sw.appendChild(cnt);
-    if(remain<=0)sw.classList.add('done');
-    sw.onclick=()=>{G.selCol=(G.selCol===v?null:v);if(G.selCol!==null&&G.selCell&&!G.fixed[idx(G.selCell.x,G.selCell.y,G.selCell.z,N)])place(G.selCell.x,G.selCell.y,G.selCell.z,v);renderPalette();};
+    // (correção Bug A) o botão NUNCA é desabilitado — antes travava ao atingir N*N usos, mesmo com peças erradas.
+    sw.onclick=()=>{
+      // (correção Bug B) aplica a cor na célula selecionada; não "arma" a cor.
+      if(!G.selCell||G.fixed[idx(G.selCell.x,G.selCell.y,G.selCell.z,N)]){toast('Toque numa célula do cubo primeiro 🎨');return;}
+      G.selCol=v;                    // apenas destaque visual do último toque
+      place(G.selCell.x,G.selCell.y,G.selCell.z,v);
+      renderPalette();
+    };
     pal.appendChild(sw);
   }
 }
